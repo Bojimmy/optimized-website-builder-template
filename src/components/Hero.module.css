@@ -1,0 +1,90 @@
+.hero {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 80vh;
+    padding: var(--spacing-2xl) var(--spacing-md);
+    text-align: center;
+    overflow: hidden;
+}
+
+.content {
+    position: relative;
+    z-index: 10;
+    max-width: 800px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--spacing-lg);
+}
+
+.title {
+    background: var(--gradient-primary);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    /* Fallback handled by heading styles usually, but here we want gradient */
+    font-size: clamp(2.5rem, 8vw, 5rem);
+    /* Responsive typography */
+    line-height: 1.1;
+    margin-bottom: var(--spacing-sm);
+}
+
+.subtitle {
+    font-size: var(--text-xl);
+    color: var(--color-foreground);
+    opacity: 0.8;
+    max-width: 60ch;
+}
+
+.actions {
+    display: flex;
+    gap: var(--spacing-md);
+    margin-top: var(--spacing-md);
+}
+
+/* Button Styles */
+.primaryCta {
+    padding: 0.75rem 1.5rem;
+    background-color: var(--color-primary);
+    color: white;
+    border-radius: var(--radius-full);
+    font-weight: var(--font-weight-medium);
+    transition: transform var(--transition-fast), box-shadow var(--transition-fast);
+    box-shadow: var(--shadow-md);
+}
+
+.primaryCta:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-lg);
+    background-color: var(--color-primary-dark);
+}
+
+.secondaryCta {
+    padding: 0.75rem 1.5rem;
+    background-color: transparent;
+    color: var(--color-foreground);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-full);
+    font-weight: var(--font-weight-medium);
+    transition: background-color var(--transition-fast);
+}
+
+.secondaryCta:hover {
+    background-color: var(--color-surface-hover);
+}
+
+.backgroundGlow {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 120%;
+    height: 120%;
+    background: radial-gradient(circle at center, var(--color-primary-light) 0%, transparent 60%);
+    opacity: 0.15;
+    filter: blur(80px);
+    z-index: 1;
+    pointer-events: none;
+}

@@ -1,0 +1,80 @@
+{
+    "workflow": "WEBSITE_BUILDER_GOLDEN_PATH_DRYRUN",
+    "timestamp": "2026-01-16T16:56:00-05:00",
+    "status": "STOPPED",
+    "steps": [
+        {
+            "step": 1,
+            "agent": "web.performance.guardian",
+            "intent": "Audit website for performance and compliance",
+            "status": "ESCALATE",
+            "routing": {
+                "matched_rule": "R1_FULL_AUDIT",
+                "priority": 10
+            },
+            "tool_calls": [
+                {
+                    "tool": "audit.run_audit",
+                    "args": {
+                        "mode": "lighthouse_web_vitals"
+                    },
+                    "result": {
+                        "lighthouse_score": 90,
+                        "web_vitals": "PASS",
+                        "report_path": "reports/audit-fail-90.json"
+                    }
+                }
+            ],
+            "gates": {
+                "G_PERF_BUDGETS": {
+                    "status": "FAIL",
+                    "value": 90,
+                    "threshold": 95,
+                    "action": "ESCALATE"
+                },
+                "G_REPORT_REQUIRED": {
+                    "status": "PASS",
+                    "proof": "reports/audit-fail-90.json"
+                }
+            }
+        },
+        {
+            "step": 2,
+            "agent": "web.media.orchestrator",
+            "intent": "Optimize all images in public/ assets",
+            "status": "SKIPPED",
+            "reason": "Previous step escalated."
+        },
+        {
+            "step": 3,
+            "agent": "web.deployment.gatekeeper",
+            "intent": "Check deployment readiness",
+            "status": "BLOCK",
+            "routing": {
+                "matched_rule": "R1_PREFLIGHT",
+                "priority": 10
+            },
+            "tool_calls": [],
+            "gates": {
+                "G_ALL_AGENTS_PASS": {
+                    "status": "FAIL",
+                    "evidence": {
+                        "perf_guardian": "ESCALATE",
+                        "media_orchestrator": "SKIPPED"
+                    },
+                    "action": "BLOCK"
+                },
+                "G_HUMAN_APPROVAL": {
+                    "status": "NOT_CHECKED"
+                },
+                "G_BUILD_SUCCESS": {
+                    "status": "NOT_CHECKED"
+                }
+            }
+        }
+    ],
+    "artifacts": [
+        "reports/audit-fail-90.json",
+        "reports/golden-path-failure-perf.json"
+    ]
+}

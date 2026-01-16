@@ -1,0 +1,35 @@
+import styles from './BentoBox.module.css';
+
+interface BentoItemProps {
+    title: string;
+    description: string;
+    className?: string; // Allow custom grid positioning
+    bgImage?: string;
+    span?: 1 | 2 | 3; // Simplified span control
+}
+
+interface BentoBoxProps {
+    items: BentoItemProps[];
+}
+
+export default function BentoBox({ items }: BentoBoxProps) {
+    return (
+        <section className={styles.section}>
+            <div className={styles.grid}>
+                {items.map((item, index) => (
+                    <div
+                        key={index}
+                        className={`${styles.card} ${item.span === 2 ? styles.span2 : item.span === 3 ? styles.span3 : ''}`}
+                        style={item.bgImage ? { backgroundImage: `url(${item.bgImage})` } : {}}
+                    >
+                        <div className={styles.content}>
+                            <h3 className={styles.title}>{item.title}</h3>
+                            <p className={styles.description}>{item.description}</p>
+                        </div>
+                        {item.bgImage && <div className={styles.overlay} />}
+                    </div>
+                ))}
+            </div>
+        </section>
+    );
+}

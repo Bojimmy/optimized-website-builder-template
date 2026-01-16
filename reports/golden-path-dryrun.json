@@ -1,0 +1,124 @@
+{
+    "workflow": "WEBSITE_BUILDER_GOLDEN_PATH_DRYRUN",
+    "timestamp": "2026-01-16T16:53:00-05:00",
+    "status": "SUCCESS",
+    "steps": [
+        {
+            "step": 1,
+            "agent": "web.performance.guardian",
+            "intent": "Audit website for performance and compliance",
+            "status": "PASS",
+            "routing": {
+                "matched_rule": "R1_FULL_AUDIT",
+                "priority": 10
+            },
+            "tool_calls": [
+                {
+                    "tool": "audit.run_audit",
+                    "args": {
+                        "mode": "lighthouse_web_vitals"
+                    },
+                    "result": {
+                        "lighthouse_score": 98,
+                        "web_vitals": "PASS",
+                        "report_path": "reports/audit-123.json"
+                    }
+                }
+            ],
+            "gates": {
+                "G_PERF_BUDGETS": {
+                    "status": "PASS",
+                    "value": 98,
+                    "threshold": 95
+                },
+                "G_REPORT_REQUIRED": {
+                    "status": "PASS",
+                    "proof": "reports/audit-123.json"
+                }
+            }
+        },
+        {
+            "step": 2,
+            "agent": "web.media.orchestrator",
+            "intent": "Optimize all images in public/ assets",
+            "status": "PASS",
+            "routing": {
+                "matched_rule": "R1_OPTIMIZE",
+                "priority": 10
+            },
+            "tool_calls": [
+                {
+                    "tool": "media.batch_optimize",
+                    "args": {
+                        "dry_run": true,
+                        "target": "public/"
+                    },
+                    "result": {
+                        "images_found": 12,
+                        "optimized_count": 12,
+                        "saved_kb": 450,
+                        "dry_run": true,
+                        "report_path": "reports/media-optimization-log.json"
+                    }
+                }
+            ],
+            "gates": {
+                "G_SAFETY_DRYRUN": {
+                    "status": "PASS",
+                    "check": "true"
+                },
+                "G_IMAGE_BUDGETS": {
+                    "status": "PASS",
+                    "format": "webp"
+                }
+            }
+        },
+        {
+            "step": 3,
+            "agent": "web.deployment.gatekeeper",
+            "intent": "Check deployment readiness",
+            "status": "PASS",
+            "routing": {
+                "matched_rule": "R1_PREFLIGHT",
+                "priority": 10
+            },
+            "tool_calls": [
+                {
+                    "tool": "deploy.prep_checklist",
+                    "args": {
+                        "target": "vercel"
+                    },
+                    "result": {
+                        "env_check": "OK",
+                        "build_check": "OK",
+                        "report_path": "reports/deployment-readiness.json"
+                    }
+                }
+            ],
+            "gates": {
+                "G_ALL_AGENTS_PASS": {
+                    "status": "PASS",
+                    "evidence": {
+                        "perf_guardian": "PASS",
+                        "media_orchestrator": "PASS"
+                    }
+                },
+                "G_HUMAN_APPROVAL": {
+                    "status": "PASS",
+                    "token_check": "simulated_human_approval_token_xyz",
+                    "token_validity": "dry_run_allowed"
+                },
+                "G_BUILD_SUCCESS": {
+                    "status": "PASS",
+                    "exit_code": 0
+                }
+            }
+        }
+    ],
+    "artifacts": [
+        "reports/audit-123.json",
+        "reports/media-optimization-log.json",
+        "reports/deployment-readiness.json",
+        "reports/golden-path-dryrun.json"
+    ]
+}

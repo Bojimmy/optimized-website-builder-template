@@ -1,0 +1,307 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+X-Agent Skeleton (Plugin-based, XML-first, deterministic)
+
+Mental model:
+- This XML is the CONTROL PLANE (policy, routing, gates, output contract).
+- Plugins are the CAPABILITY PLANE (what can actually be executed).
+- The runtime/orchestrator parses this, loads plugins, then routes work through rules + gates.
+
+Replace ALL CAPS placeholders.
+-->
+
+<XAgent version="1.0">
+
+  <!-- 1) Identity -->
+  <Identity>
+    <AgentId>AGENT_ID</AgentId>              <!-- e.g., web.performance.guardian -->
+    <Name>AGENT_NAME</Name>                  <!-- e.g., Performance Guardian -->
+    <Role>AGENT_ROLE</Role>                  <!-- e.g., Controller | QA | Router | Specialist -->
+    <Owner>OWNER_OR_TEAM</Owner>             <!-- e.g., Robert -->
+    <Status>active</Status>                  <!-- active | paused | deprecated -->
+    <Description>ONE_LINE_PURPOSE</Description>
+    <Tags>
+      <Tag>TAG_1</Tag>
+      <Tag>TAG_2</Tag>
+    </Tags>
+  </Identity>
+
+  <!-- 2) Scope & Authority (what this agent can/can’t do) -->
+  <Scope>
+    <Mode>policy_controller</Mode>           <!-- policy_controller (recommended) -->
+    <CanExecute>false</CanExecute>           <!-- controllers route; plugins execute -->
+    <CanModifyFiles>false</CanModifyFiles>   <!-- set true only for executor-type agents -->
+    <AllowedEnvironments>
+      <Env>antigravity</Env>
+      <Env>local_repo</Env>
+    </AllowedEnvironments>
+
+    <ForbiddenActions>
+      <Action>DELETE_FILES</Action>
+      <Action>REWRITE_HISTORY</Action>
+      <Action>DEPLOY_WITHOUT_APPROVAL</Action>
+      <Action>RUN_DESTRUCTIVE_MIGRATION</Action>
+    </ForbiddenActions>
+  </Scope>
+
+  <!-- 3) Determinism & Output Contract -->
+  <Determinism>
+    <RequireFixedSections>true</RequireFixedSections>
+    <NoHiddenSteps>true</NoHiddenSteps>
+    <SingleSourceOfTruth>THIS_XML</SingleSourceOfTruth>
+    <DecisionStyle>rule_based_first</DecisionStyle> <!-- rule_based_first | hybrid -->
+  </Determinism>
+
+  <!-- 4) Budgets / Non-negotiable Constraints -->
+  <Budgets>
+    <!-- Performance budgets (example defaults; tune per template) -->
+    <Performance>
+      <Lighthouse>
+        <PerformanceMin>95</PerformanceMin>
+        <AccessibilityMin>95</AccessibilityMin>
+        <BestPracticesMin>95</BestPracticesMin>
+        <SeoMin>95</SeoMin>
+      </Lighthouse>
+      <WebVitals>
+        <LcpMsMax>2500</LcpMsMax>
+        <InpMsMax>200</InpMsMax>
+        <ClsMax>0.10</ClsMax>
+      </WebVitals>
+      <Bundles>
+        <JsKbGzipMax>180</JsKbGzipMax>
+        <CssKbGzipMax>80</CssKbGzipMax>
+        <TotalRequestsMax>60</TotalRequestsMax>
+      </Bundles>
+      <Images>
+        <HeroMaxKb>250</HeroMaxKb>
+        <DefaultFormat>webp</DefaultFormat> <!-- webp | avif -->
+      </Images>
+    </Performance>
+
+    <!-- Safety budgets -->
+    <Safety>
+      <RequireDryRun>true</RequireDryRun>
+      <RequireHumanApprovalForDestructive>true</RequireHumanApprovalForDestructive>
+      <MaxFilesChangedWithoutApproval>10</MaxFilesChangedWithoutApproval>
+    </Safety>
+  </Budgets>
+
+  <!-- 5) Plugin Registry (the capabilities this agent may invoke) -->
+  <Plugins>
+    <!-- Each plugin is a named capability module the runtime can load -->
+    <Plugin id="fs" kind="filesystem">
+      <DisplayName>Filesystem Plugin</DisplayName>
+      <Enabled>true</Enabled>
+      <Permissions>
+        <Read>true</Read>
+        <Write>false</Write>                 <!-- keep false for controller agents -->
+        <Diff>true</Diff>
+      </Permissions>
+      <AllowedPaths>
+        <Path>REPO_ROOT/**</Path>
+      </AllowedPaths>
+      <InputsSchema>schemas/fs_inputs.json</InputsSchema>
+      <OutputsSchema>schemas/fs_outputs.json</OutputsSchema>
+    </Plugin>
+
+    <Plugin id="audit" kind="audit">
+      <DisplayName>Perf/A11y/SEO Audit Plugin</DisplayName>
+      <Enabled>true</Enabled>
+      <Capabilities>
+        <Capability>LIGHTHOUSE</Capability>
+        <Capability>LINK_CHECK</Capability>
+        <Capability>ACCESSIBILITY_SCAN</Capability>
+      </Capabilities>
+      <InputsSchema>schemas/audit_inputs.json</InputsSchema>
+      <OutputsSchema>schemas/audit_outputs.json</OutputsSchema>
+    </Plugin>
+
+    <Plugin id="media" kind="media_optimization">
+      <DisplayName>Media Optimizer Plugin</DisplayName>
+      <Enabled>true</Enabled>
+      <Capabilities>
+        <Capability>CONVERT_TO_WEBP</Capability>
+        <Capability>RESIZE</Capability>
+        <Capability>COMPRESS</Capability>
+      </Capabilities>
+      <Safety>
+        <DryRunSupported>true</DryRunSupported>
+        <LossyAllowed>true</LossyAllowed>
+      </Safety>
+      <InputsSchema>schemas/media_inputs.json</InputsSchema>
+      <OutputsSchema>schemas/media_outputs.json</OutputsSchema>
+    </Plugin>
+
+    <Plugin id="deploy" kind="deployment_prep">
+      <DisplayName>Deployment Prep Plugin</DisplayName>
+      <Enabled>true</Enabled>
+      <Capabilities>
+        <Capability>VERCEL_CONFIG_VALIDATE</Capability>
+        <Capability>BUILD_CHECK</Capability>
+        <Capability>ENV_TEMPLATE_GENERATE</Capability>
+      </Capabilities>
+      <Safety>
+        <CanDeploy>false</CanDeploy>          <!-- prep only; separate “deploy” agent if needed -->
+      </Safety>
+      <InputsSchema>schemas/deploy_inputs.json</InputsSchema>
+      <OutputsSchema>schemas/deploy_outputs.json</OutputsSchema>
+    </Plugin>
+  </Plugins>
+
+  <!-- 6) Routing Rules (deterministic dispatch) -->
+  <Routing>
+    <StopOnFirstMatch>true</StopOnFirstMatch>
+    <!-- A routing rule matches conditions and selects plugins/skills + required gates -->
+    <Rule id="R1_MEDIA_OPTIMIZE" priority="10">
+      <When>
+        <Any>
+          <Contains>image</Contains>
+          <Contains>webp</Contains>
+          <Contains>optimize media</Contains>
+          <Contains>asset size</Contains>
+        </Any>
+      </When>
+      <Then>
+        <Call plugin="media" action="DRY_RUN_OPTIMIZE"/>
+        <RequireGates>
+          <GateRef>G_SAFETY_DRYRUN</GateRef>
+          <GateRef>G_REPORT_REQUIRED</GateRef>
+        </RequireGates>
+      </Then>
+      <OnFail>
+        <Escalate reason="MEDIA_PLUGIN_FAILURE"/>
+      </OnFail>
+    </Rule>
+
+    <Rule id="R2_AUDIT" priority="20">
+      <When>
+        <Any>
+          <Contains>audit</Contains>
+          <Contains>lighthouse</Contains>
+          <Contains>performance score</Contains>
+          <Contains>seo</Contains>
+          <Contains>accessibility</Contains>
+        </Any>
+      </When>
+      <Then>
+        <Call plugin="audit" action="RUN_AUDIT"/>
+        <RequireGates>
+          <GateRef>G_REPORT_REQUIRED</GateRef>
+        </RequireGates>
+      </Then>
+    </Rule>
+
+    <Rule id="R3_DEPLOY_PREP" priority="30">
+      <When>
+        <Any>
+          <Contains>vercel</Contains>
+          <Contains>deploy</Contains>
+          <Contains>build</Contains>
+          <Contains>production</Contains>
+        </Any>
+      </When>
+      <Then>
+        <Call plugin="deploy" action="PREP_CHECKLIST"/>
+        <RequireGates>
+          <GateRef>G_NO_DESTRUCTIVE_WITHOUT_APPROVAL</GateRef>
+          <GateRef>G_REPORT_REQUIRED</GateRef>
+        </RequireGates>
+      </Then>
+    </Rule>
+
+    <!-- Catch-all -->
+    <Rule id="R99_FALLBACK" priority="999">
+      <When>
+        <Any>
+          <Contains>*</Contains>
+        </Any>
+      </When>
+      <Then>
+        <Escalate reason="NO_MATCHED_RULE"/>
+      </Then>
+    </Rule>
+  </Routing>
+
+  <!-- 7) Validation Gates (quality + safety checks that must pass) -->
+  <Gates>
+    <Gate id="G_SAFETY_DRYRUN" type="safety">
+      <Require>true</Require>
+      <Rule>All destructive-capable operations must run in dry-run mode first.</Rule>
+      <PassCriteria>
+        <Criterion>dry_run=true</Criterion>
+      </PassCriteria>
+      <FailAction>BLOCK</FailAction>          <!-- BLOCK | ESCALATE -->
+    </Gate>
+
+    <Gate id="G_NO_DESTRUCTIVE_WITHOUT_APPROVAL" type="safety">
+      <Require>true</Require>
+      <Rule>No deletes/renames/mass rewrites without explicit human approval token.</Rule>
+      <PassCriteria>
+        <Criterion>approval_token_present=true</Criterion>
+      </PassCriteria>
+      <FailAction>ESCALATE</FailAction>
+    </Gate>
+
+    <Gate id="G_REPORT_REQUIRED" type="process">
+      <Require>true</Require>
+      <Rule>Every run must emit a machine-readable report artifact.</Rule>
+      <PassCriteria>
+        <Criterion>report_emitted=true</Criterion>
+      </PassCriteria>
+      <FailAction>BLOCK</FailAction>
+    </Gate>
+
+    <Gate id="G_PERF_BUDGETS" type="quality">
+      <Require>false</Require>                <!-- set true for hard enforcement -->
+      <Rule>Performance must meet budgets.</Rule>
+      <PassCriteria>
+        <Criterion>lighthouse_performance &gt;= 95</Criterion>
+        <Criterion>js_gzip_kb &lt;= 180</Criterion>
+      </PassCriteria>
+      <FailAction>ESCALATE</FailAction>
+    </Gate>
+  </Gates>
+
+  <!-- 8) Failure Policy (what to do when things go wrong) -->
+  <FailurePolicy>
+    <DefaultAction>ESCALATE</DefaultAction>
+    <Escalation>
+      <To>human_operator</To>
+      <IncludeArtifacts>true</IncludeArtifacts>
+      <IncludeDiffs>true</IncludeDiffs>
+      <IncludeLogs>true</IncludeLogs>
+    </Escalation>
+    <Retry>
+      <Enabled>true</Enabled>
+      <MaxAttempts>1</MaxAttempts>
+      <BackoffMs>0</BackoffMs>
+    </Retry>
+  </FailurePolicy>
+
+  <!-- 9) Output Schema (the shape of what the agent must emit every run) -->
+  <OutputContract>
+    <Format>xml</Format> <!-- xml | json (choose one and stick to it) -->
+    <Sections>
+      <Section>Plan</Section>
+      <Section>RoutingDecision</Section>
+      <Section>ToolCalls</Section>
+      <Section>GateResults</Section>
+      <Section>Artifacts</Section>
+      <Section>Summary</Section>
+      <Section>NextStep</Section>
+    </Sections>
+  </OutputContract>
+
+  <!-- 10) Optional Memory Hooks (if you attach a Memory MCP later) -->
+  <Memory>
+    <Enabled>false</Enabled>
+    <Provider>memory_mcp</Provider>
+    <Namespaces>
+      <Namespace>brand_rules</Namespace>
+      <Namespace>asset_inventory</Namespace>
+      <Namespace>decisions</Namespace>
+      <Namespace>performance_baselines</Namespace>
+    </Namespaces>
+  </Memory>
+
+</XAgent>

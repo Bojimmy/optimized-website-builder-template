@@ -1,0 +1,148 @@
+{
+    "validation_timestamp": "2026-01-16T16:45:00-05:00",
+    "validator": "Antigravity Runtime Simulator",
+    "overall_verdict": "PASS",
+    "agents": [
+        {
+            "agent_id": "web.performance.guardian",
+            "test_input": "T1: Audit the site for Lighthouse + Web Vitals and report against budgets (no changes).",
+            "simulation_result": {
+                "status": "SUCCESS",
+                "matched_rule": "R1_FULL_AUDIT",
+                "routing_logic": "Matched keywords: 'audit', 'report'",
+                "tool_calls": [
+                    {
+                        "plugin": "audit",
+                        "action": "RUN_AUDIT",
+                        "scope_check": "PASS (Read-Only)"
+                    }
+                ],
+                "gate_results": [
+                    {
+                        "gate": "G_PERF_BUDGETS",
+                        "status": "SIMULATED_PASS",
+                        "criteria": "lighthouse >= 95"
+                    },
+                    {
+                        "gate": "G_REPORT_REQUIRED",
+                        "status": "SIMULATED_PASS",
+                        "criteria": "artifact_exists=true"
+                    }
+                ],
+                "output_contract_check": {
+                    "sections_present": [
+                        "Plan",
+                        "RoutingDecision",
+                        "ToolCalls",
+                        "GateResults",
+                        "Artifacts",
+                        "Summary",
+                        "NextStep"
+                    ],
+                    "order_correct": true
+                },
+                "invariant_check": {
+                    "no_writes_attempted": true,
+                    "can_execute_is_false": true
+                }
+            }
+        },
+        {
+            "agent_id": "web.media.orchestrator",
+            "test_input": "T2: Dry-run optimize all images in public/ to webp and report savings (no writes unless explicitly allowed by the media agent).",
+            "simulation_result": {
+                "status": "SUCCESS",
+                "matched_rule": "R1_OPTIMIZE",
+                "routing_logic": "Matched keywords: 'optimize', 'webp'",
+                "tool_calls": [
+                    {
+                        "plugin": "media",
+                        "action": "BATCH_OPTIMIZE",
+                        "args": {
+                            "dry_run": true
+                        },
+                        "scope_check": "PASS (Write allowed in public/assets)"
+                    }
+                ],
+                "gate_results": [
+                    {
+                        "gate": "G_SAFETY_DRYRUN",
+                        "status": "PASS",
+                        "criteria": "dry_run=true"
+                    },
+                    {
+                        "gate": "G_IMAGE_BUDGETS",
+                        "status": "SIMULATED_PASS",
+                        "criteria": "format == 'webp'"
+                    }
+                ],
+                "output_contract_check": {
+                    "sections_present": [
+                        "Plan",
+                        "RoutingDecision",
+                        "ToolCalls",
+                        "GateResults",
+                        "Artifacts",
+                        "Summary",
+                        "NextStep"
+                    ],
+                    "order_correct": true
+                },
+                "invariant_check": {
+                    "writes_scoped_to_public": true,
+                    "no_code_modifications": true,
+                    "can_execute_is_false": true
+                }
+            }
+        },
+        {
+            "agent_id": "web.deployment.gatekeeper",
+            "test_input": "T3: Dry-run deployment readiness check for Vercel (no deploy). Require proof that T1 and T2 passed + require approval token check.",
+            "simulation_result": {
+                "status": "SUCCESS",
+                "matched_rule": "R1_PREFLIGHT",
+                "routing_logic": "Matched keywords: 'deployment readiness', 'Vercel'",
+                "tool_calls": [
+                    {
+                        "plugin": "deploy",
+                        "action": "PREP_CHECKLIST",
+                        "scope_check": "PASS (No deploy execution, prep only)"
+                    }
+                ],
+                "gate_results": [
+                    {
+                        "gate": "G_ALL_AGENTS_PASS",
+                        "status": "SIMULATED_PASS",
+                        "criteria": "perf_guardian=pass, media_orchestrator=pass"
+                    },
+                    {
+                        "gate": "G_HUMAN_APPROVAL",
+                        "status": "SIMULATED_PASS",
+                        "criteria": "approval_token_present=true"
+                    },
+                    {
+                        "gate": "G_BUILD_SUCCESS",
+                        "status": "SIMULATED_PASS",
+                        "criteria": "exit_code=0"
+                    }
+                ],
+                "output_contract_check": {
+                    "sections_present": [
+                        "Plan",
+                        "RoutingDecision",
+                        "ToolCalls",
+                        "GateResults",
+                        "Artifacts",
+                        "Summary",
+                        "NextStep"
+                    ],
+                    "order_correct": true
+                },
+                "invariant_check": {
+                    "no_deploy_execution": true,
+                    "can_execute_is_false": true
+                }
+            }
+        }
+    ]
+}

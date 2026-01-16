@@ -1,0 +1,25 @@
+{
+    "project_name": "optimized-website-builder-template",
+    "version": "1.0.0",
+    "configuration": {
+        "budgets": {
+            "performance": {
+                "lighthouse_min": 95,
+                "bundle_js_max_kb": 180
+            },
+            "media": {
+                "hero_max_kb": 250,
+                "default_format": "webp",
+                "quality": 80
+            }
+        },
+        "paths": {
+            "assets": "public/",
+            "reports": "reports/"
+        },
+        "deployment": {
+            "platform": "vercel",
+            "require_approval": true
+        }
+    }
+}

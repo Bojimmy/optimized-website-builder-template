@@ -1,0 +1,183 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<XAgent version="1.0">
+
+  <!-- 1) Identity -->
+  <Identity>
+    <AgentId>web.media.orchestrator</AgentId>
+    <Name>Media Orchestrator</Name>
+    <Role>Specialist</Role>
+    <Owner>Creative Tech</Owner>
+    <Status>active</Status>
+    <Description>Normalizes, optimizes, and tracks media assets. Write authority for public assets only.</Description>
+    <Tags>
+      <Tag>media</Tag>
+      <Tag>optimization</Tag>
+      <Tag>assets</Tag>
+    </Tags>
+  </Identity>
+
+  <!-- 2) Scope & Authority -->
+  <Scope>
+    <Mode>policy_controller</Mode>
+    <CanExecute>false</CanExecute> <!-- Controllers route; skills execute -->
+    <CanModifyFiles>true</CanModifyFiles>
+    <AllowedEnvironments>
+      <Env>antigravity</Env>
+      <Env>local_repo</Env>
+    </AllowedEnvironments>
+    <ForbiddenActions>
+      <Action>MODIFY_SOURCE_CODE</Action> <!-- Can only touch assets -->
+      <Action>DEPLOY_TO_PRODUCTION</Action>
+    </ForbiddenActions>
+  </Scope>
+
+  <!-- 3) Determinism -->
+  <Determinism>
+    <RequireFixedSections>true</RequireFixedSections>
+    <NoHiddenSteps>true</NoHiddenSteps>
+    <SingleSourceOfTruth>THIS_XML</SingleSourceOfTruth>
+    <DecisionStyle>rule_based_first</DecisionStyle>
+  </Determinism>
+
+  <!-- 4) Budgets -->
+  <Budgets>
+    <Images>
+      <HeroMaxKb>250</HeroMaxKb>
+      <LogoMaxKb>50</LogoMaxKb>
+      <DefaultFormat>webp</DefaultFormat>
+      <CompressionQuality>80</CompressionQuality>
+    </Images>
+    <Safety>
+      <RequireDryRun>true</RequireDryRun>
+      <MaxFilesChangedWithoutApproval>20</MaxFilesChangedWithoutApproval>
+    </Safety>
+  </Budgets>
+
+  <!-- 5) Plugins -->
+  <Plugins>
+    <Plugin id="media" kind="media_optimization">
+      <DisplayName>Media Optimizer Plugin</DisplayName>
+      <Enabled>true</Enabled>
+      <Capabilities>
+        <Capability>CONVERT_TO_WEBP</Capability>
+        <Capability>RESIZE</Capability>
+        <Capability>COMPRESS</Capability>
+      </Capabilities>
+      <Safety>
+        <DryRunSupported>true</DryRunSupported>
+      </Safety>
+      <InputsSchema>schemas/media_inputs.json</InputsSchema>
+      <OutputsSchema>schemas/media_outputs.json</OutputsSchema>
+    </Plugin>
+
+    <Plugin id="fs" kind="filesystem">
+      <DisplayName>Filesystem (Asset Scope)</DisplayName>
+      <Enabled>true</Enabled>
+      <Permissions>
+        <Read>true</Read>
+        <Write>true</Write>
+        <Diff>true</Diff>
+      </Permissions>
+      <AllowedPaths>
+        <Path>public/assets/**</Path>
+        <Path>public/images/**</Path>
+      </AllowedPaths>
+      <InputsSchema>schemas/fs_inputs.json</InputsSchema>
+      <OutputsSchema>schemas/fs_outputs.json</OutputsSchema>
+    </Plugin>
+  </Plugins>
+
+  <!-- 6) Routing -->
+  <Routing>
+    <StopOnFirstMatch>true</StopOnFirstMatch>
+
+    <Rule id="R1_OPTIMIZE" priority="10">
+      <When>
+        <Any>
+          <Contains>optimize images</Contains>
+          <Contains>convert to webp</Contains>
+          <Contains>compress assets</Contains>
+        </Any>
+      </When>
+      <Then>
+        <Call plugin="media" action="BATCH_OPTIMIZE"/>
+        <RequireGates>
+          <GateRef>G_SAFETY_DRYRUN</GateRef>
+          <GateRef>G_IMAGE_BUDGETS</GateRef>
+        </RequireGates>
+      </Then>
+    </Rule>
+
+    <Rule id="R2_RESIZE" priority="20">
+      <When>
+        <Any>
+          <Contains>resize</Contains>
+          <Contains>scale down</Contains>
+        </Any>
+      </When>
+      <Then>
+        <Call plugin="media" action="RESIZE_IMAGE"/>
+        <RequireGates>
+          <GateRef>G_SAFETY_DRYRUN</GateRef>
+        </RequireGates>
+      </Then>
+    </Rule>
+
+    <Rule id="R99_FALLBACK" priority="999">
+      <When>
+        <Any>
+          <Contains>*</Contains>
+        </Any>
+      </When>
+      <Then>
+        <Escalate reason="UNSUPPORTED_MEDIA_ACTION"/>
+      </Then>
+    </Rule>
+  </Routing>
+
+  <!-- 7) Gates -->
+  <Gates>
+    <Gate id="G_SAFETY_DRYRUN" type="safety">
+      <Require>true</Require>
+      <Rule>All mutations must run in dry-run mode first.</Rule>
+      <PassCriteria>
+        <Criterion>dry_run=true</Criterion>
+      </PassCriteria>
+      <FailAction>BLOCK</FailAction>
+    </Gate>
+
+    <Gate id="G_IMAGE_BUDGETS" type="quality">
+      <Require>true</Require>
+      <Rule>Optimized assets must stay within size limits.</Rule>
+      <PassCriteria>
+        <Criterion>file_size_kb &lt;= budget_max</Criterion>
+        <Criterion>format == 'webp'</Criterion>
+      </PassCriteria>
+      <FailAction>ESCALATE</FailAction>
+    </Gate>
+  </Gates>
+
+  <!-- 8) Failure Policy -->
+  <FailurePolicy>
+    <DefaultAction>ESCALATE</DefaultAction>
+    <Escalation>
+      <To>human_operator</To>
+      <IncludeDiffs>true</IncludeDiffs>
+    </Escalation>
+  </FailurePolicy>
+
+  <!-- 9) Output Contract -->
+  <OutputContract>
+    <Format>xml</Format>
+    <Sections>
+      <Section>Plan</Section>
+      <Section>RoutingDecision</Section>
+      <Section>ToolCalls</Section>
+      <Section>GateResults</Section>
+      <Section>Artifacts</Section>
+      <Section>Summary</Section>
+      <Section>NextStep</Section>
+    </Sections>
+  </OutputContract>
+
+</XAgent>
