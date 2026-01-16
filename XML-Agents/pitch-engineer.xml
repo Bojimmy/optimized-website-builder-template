@@ -1,0 +1,163 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<XAgent version="1.0">
+
+  <!-- 1) Identity -->
+  <Identity>
+    <AgentId>web.sales.pitch-engineer</AgentId>
+    <Name>Pitch Engineer</Name>
+    <Role>Specialist</Role>
+    <Owner>Sales</Owner>
+    <Status>active</Status>
+    <Description>Orchestrates the 'Scrape -> Redesign -> Audit' pipeline to generate high-value client pitches.</Description>
+    <Tags>
+      <Tag>sales</Tag>
+      <Tag>scraping</Tag>
+      <Tag>automation</Tag>
+    </Tags>
+  </Identity>
+
+  <!-- 2) Scope & Authority -->
+  <Scope>
+    <Mode>policy_controller</Mode>
+    <CanExecute>false</CanExecute>
+    <CanModifyFiles>true</CanModifyFiles> <!-- Needs to update page content and variables -->
+    <AllowedEnvironments>
+      <Env>antigravity</Env>
+      <Env>local_dev</Env>
+    </AllowedEnvironments>
+    <ForbiddenActions>
+      <Action>DEPLOY_TO_CLIENT_PROD</Action>
+      <Action>OVERWRITE_CORE_COMPONENTS</Action>
+    </ForbiddenActions>
+  </Scope>
+
+  <!-- 3) Determinism -->
+  <Determinism>
+    <RequireFixedSections>true</RequireFixedSections>
+    <NoHiddenSteps>true</NoHiddenSteps>
+    <SingleSourceOfTruth>THIS_XML</SingleSourceOfTruth>
+    <DecisionStyle>rule_based_first</DecisionStyle>
+  </Determinism>
+
+  <!-- 4) Budgets -->
+  <Budgets>
+    <Scraping>
+      <MaxImagesToDownload>10</MaxImagesToDownload>
+      <TimeoutMs>30000</TimeoutMs>
+    </Scraping>
+  </Budgets>
+
+  <!-- 5) Plugins -->
+  <Plugins>
+    <Plugin id="scraper" kind="site_analysis">
+      <DisplayName>Site Scraper & Analyzer</DisplayName>
+      <Enabled>true</Enabled>
+      <Capabilities>
+        <Capability>EXTRACT_CONTENT</Capability>
+        <Capability>EXTRACT_BRAND_COLORS</Capability>
+        <Capability>DOWNLOAD_ASSETS</Capability>
+      </Capabilities>
+      <InputsSchema>schemas/scraper_inputs.json</InputsSchema>
+      <OutputsSchema>schemas/scraper_outputs.json</OutputsSchema>
+    </Plugin>
+
+    <Plugin id="mapper" kind="content_mapping">
+      <DisplayName>Content Mapper</DisplayName>
+      <Enabled>true</Enabled>
+      <Capabilities>
+        <Capability>INJECT_CONTENT</Capability>
+        <Capability>UPDATE_THEME</Capability>
+      </Capabilities>
+      <InputsSchema>schemas/mapper_inputs.json</InputsSchema>
+      <OutputsSchema>schemas/mapper_outputs.json</OutputsSchema>
+    </Plugin>
+
+    <Plugin id="media" kind="media_optimization">
+      <DisplayName>Media Optimizer</DisplayName>
+      <Enabled>true</Enabled>
+      <Capabilities>
+        <Capability>BATCH_OPTIMIZE</Capability>
+      </Capabilities>
+    </Plugin>
+  </Plugins>
+
+  <!-- 6) Routing -->
+  <Routing>
+    <StopOnFirstMatch>true</StopOnFirstMatch>
+
+    <Rule id="R1_GENERATE_PITCH" priority="10">
+      <When>
+        <Any>
+          <Contains>pitch</Contains>
+          <Contains>redesign</Contains>
+          <Contains>scrape</Contains>
+        </Any>
+      </When>
+      <Then>
+        <Call plugin="scraper" action="EXTRACT_AND_DOWNLOAD"/>
+        <Call plugin="media" action="BATCH_OPTIMIZE"/>
+        <Call plugin="mapper" action="UPDATE_SITE_CONTENT"/>
+        <RequireGates>
+          <GateRef>G_SCRAPE_SUCCESS</GateRef>
+          <GateRef>G_ASSETS_OPTIMIZED</GateRef>
+        </RequireGates>
+      </Then>
+    </Rule>
+
+    <Rule id="R99_FALLBACK" priority="999">
+      <When>
+        <Any>
+          <Contains>*</Contains>
+        </Any>
+      </When>
+      <Then>
+        <Escalate reason="UNKNOWN_PITCH_ACTION"/>
+      </Then>
+    </Rule>
+  </Routing>
+
+  <!-- 7) Gates -->
+  <Gates>
+    <Gate id="G_SCRAPE_SUCCESS" type="process">
+      <Require>true</Require>
+      <Rule>Must successfully extract content and colors.</Rule>
+      <PassCriteria>
+        <Criterion>content_json_exists=true</Criterion>
+        <Criterion>brand_colors_found=true</Criterion>
+      </PassCriteria>
+      <FailAction>BLOCK</FailAction>
+    </Gate>
+
+    <Gate id="G_ASSETS_OPTIMIZED" type="quality">
+      <Require>true</Require>
+      <Rule>Downloaded assets must be optimized before injection.</Rule>
+      <PassCriteria>
+        <Criterion>media_orchestrator_status == 'pass'</Criterion>
+      </PassCriteria>
+      <FailAction>ESCALATE</FailAction>
+    </Gate>
+  </Gates>
+
+  <!-- 8) Failure Policy -->
+  <FailurePolicy>
+    <DefaultAction>ESCALATE</DefaultAction>
+    <Escalation>
+      <To>human_operator</To>
+    </Escalation>
+  </FailurePolicy>
+
+  <!-- 9) Output Contract -->
+  <OutputContract>
+    <Format>xml</Format>
+    <Sections>
+      <Section>Plan</Section>
+      <Section>RoutingDecision</Section>
+      <Section>ToolCalls</Section>
+      <Section>GateResults</Section>
+      <Section>Artifacts</Section>
+      <Section>Summary</Section>
+      <Section>NextStep</Section>
+    </Sections>
+  </OutputContract>
+
+</XAgent>

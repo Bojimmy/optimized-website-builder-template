@@ -1,0 +1,12 @@
+{
+  "source_url": "https://example.com",
+  "scraped_at": "2026-01-16T22:55:14.300Z",
+  "title": "Example Domain",
+  "tagline": "",
+  "hero": {
+    "title": "Example Domain",
+    "subtitle": "This domain is for use in documentation examples without needing permission. Avoid use in operations."
+  },
+  "features": [],
+  "images": []
+}
