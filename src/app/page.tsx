@@ -42,26 +42,33 @@ export default async function Home() {
     }
   ];
 
+  // Use first image for Hero if available
+  const heroImage = scraped?.images?.[0] || undefined;
+
   const bentoBoxItems = scraped?.bentoBoxItems?.length > 0 ? scraped.bentoBoxItems : [
     {
       title: "Design System",
       description: "Integrated CSS variables and typography tokens.",
       span: 2,
+      image: scraped?.images?.[1]
     },
     {
       title: "Dark Mode",
       description: "Native support for light and dark themes.",
       span: 1,
+      image: scraped?.images?.[2]
     },
     {
       title: "SEO Ready",
       description: "Built-in meta tags and semantic HTML structure.",
       span: 1,
+      image: scraped?.images?.[3]
     },
     {
       title: "TypeScript",
       description: "Type safety for robust and maintainable code.",
       span: 2,
+      image: scraped?.images?.[4]
     }
   ];
 
@@ -72,6 +79,7 @@ export default async function Home() {
         subtitle={heroSubtitle}
         ctaText="Start Building"
         ctaLink="#"
+        backgroundImage={heroImage}
       />
 
       <FeatureGrid

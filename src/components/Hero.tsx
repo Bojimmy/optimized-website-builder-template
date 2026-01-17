@@ -5,11 +5,12 @@ interface HeroProps {
     subtitle: string;
     ctaText?: string;
     ctaLink?: string;
+    backgroundImage?: string;
 }
 
-export default function Hero({ title, subtitle, ctaText = "Get Started", ctaLink = "#" }: HeroProps) {
+export default function Hero({ title, subtitle, ctaText = "Get Started", ctaLink = "#", backgroundImage }: HeroProps) {
     return (
-        <section className={styles.hero}>
+        <section className={styles.hero} style={backgroundImage ? { backgroundImage: `linear-gradient(rgba(0,0,0,0.6), rgba(0,0,0,0.6)), url(${backgroundImage})`, backgroundSize: 'cover', backgroundPosition: 'center' } : undefined}>
             <div className={styles.content}>
                 <h1 className={styles.title}>
                     {title}
@@ -24,7 +25,7 @@ export default function Hero({ title, subtitle, ctaText = "Get Started", ctaLink
                     </a>
                 </div>
             </div>
-            <div className={styles.backgroundGlow} aria-hidden="true" />
+            {!backgroundImage && <div className={styles.backgroundGlow} aria-hidden="true" />}
         </section>
     );
 }

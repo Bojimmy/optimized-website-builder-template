@@ -1,12 +1,32 @@
 {
-  "source_url": "https://example.com",
-  "scraped_at": "2026-01-16T22:55:14.300Z",
-  "title": "Example Domain",
-  "tagline": "",
+  "source_url": "https://www.mystuartfamilydentist.com/new-patient-lp/?gad_source=1&gad_campaignid=20546376934",
+  "scraped_at": "2026-01-17T17:00:15.154Z",
+  "title": "Top Rated Dentist Stuart, FL | Accepting New Patients",
+  "tagline": "Looking for a dentist near you in Stuart, FL? Friendly dental care, cleanings, exams & more. PPO & cash-pay patients welcome. Schedule your first visit now!",
   "hero": {
-    "title": "Example Domain",
-    "subtitle": "This domain is for use in documentation examples without needing permission. Avoid use in operations."
+    "title": "Top Rated Dentist Stuart, FL | Accepting New Patients",
+    "subtitle": "At  Family Dentistry Of Stuart, we believe a dental visit should be stress-free and comfortable. From the moment you walk in, our friendly team and relaxing atmosphere help put you at ease. We provide honest, high-quality care—never recommending treatments you don’t need. Your health, comfort, and trust are our top priorities."
   },
-  "features": [],
-  "images": []
+  "features": [
+    {
+      "title": "Feature 1",
+      "description": "We understand the importance of having a dental practice that provides you with exceptional care. Our staff is committed to serving each and every patient with attentive care and impeccable dental work. As one of our patients, you deserve nothing less."
+    },
+    {
+      "title": "Feature 2",
+      "description": "Dr. Sconzo received his undergraduate degree at the University of Florida and is a graduate of the University of Pennsylvania School of Dental Medicine. He also received a Certificate in Advanced Education in General Dentistry through a residency with the University of Florida. He has completed an Implant Educators Continuum and has achieved his Fellowship in Implant Dentistry with the International Congress of Implantologists."
+    }
+  ],
+  "images": [
+    "/assets/imported/imported_0.webp",
+    "/assets/imported/imported_1.webp",
+    "/assets/imported/imported_2.webp",
+    "/assets/imported/imported_3.webp",
+    "/assets/imported/imported_4.webp",
+    "/assets/imported/imported_5.webp",
+    "/assets/imported/imported_6.jpg",
+    "/assets/imported/imported_7.jpg",
+    "/assets/imported/imported_8.webp",
+    "/assets/imported/imported_9.jpeg"
+  ]
 }
